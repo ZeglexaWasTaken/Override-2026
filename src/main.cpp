@@ -20,8 +20,8 @@ PID drivePID(10, 0.00, 0.75);
 PID liftPID(11, 0, 2.5);
 PID clawPivotPID(0, 0, 0);
 
-double odomX = 13;
-double odomY = 12;
+double odomX = 11.5;
+double odomY = 11.75;
 
 void printStats(void*)
 {
@@ -81,100 +81,101 @@ void competition_initialize()
     
 }
 
-void autonomousRight()
-{
-    driveClamp = 127;
-    turnClamp = 100;
-    liftClamp = 127;
-    left_mg.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
-    right_mg.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
+//void autonomousRight()
+// {
+//     driveClamp = 127;
+//     turnClamp = 100;
+//     liftClamp = 127;
+//     left_mg.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
+//     right_mg.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
 
-    // Move forward with preload.
-    claw_mg.move(-127);
-    claw_piston.set_value(false);
-    driveToPoint(17, 132, false);
+//     // Move forward with preload.
+//     claw_mg.move(-127);
+//     claw_piston.set_value(false);
+//     driveToPoint(17, 132, false);
 
-    // Turn towards goal. Prepare lift.
-    turnToAngle(-55);
-    turnClamp = 0;
-    driveBlindWithAngle(127, -55, 500);
-    driveBlindWithAngle(-127, -55, 250);
-    turnClamp = 100;
-    pros::Task lift_up_first([](void* param) -> void {
-        liftToAngle(-23);
-    }, nullptr, "Lift 1");
-    turnToAngle(-85);
-    driveClamp = 100;
+//     // Turn towards goal. Prepare lift.
+//     turnToAngle(-55);
+//     turnClamp = 0;
+//     driveBlindWithAngle(127, -55, 500);
+//     driveBlindWithAngle(-127, -55, 250);
+//     turnClamp = 100;
+//     pros::Task lift_up_first([](void* param) -> void {
+//         liftToAngle(-23);
+//     }, nullptr, "Lift 1");
+//     turnToAngle(-85);
+//     driveClamp = 100;
 
-    // Drive to goal. Release claw.
-    turnClamp = 15;
-    driveToPoint(25, 98, false, 1500);
-    lift_mg.move(25);
-    left_mg.move(55);
-    right_mg.move(55);
-    pros::delay(500);
-    turnClamp = 100;
-    claw_piston.set_value(true);
-    claw_mg.move(0);
-    lift_mg.move(0);
+//     // Drive to goal. Release claw.
+//     turnClamp = 15;
+//     driveToPoint(25, 98, false, 1500);
+//     lift_mg.move(25);
+//     left_mg.move(55);
+//     right_mg.move(55);
+//     pros::delay(500);
+//     turnClamp = 100;
+//     claw_piston.set_value(true);
+//     claw_mg.move(0);
+//     lift_mg.move(0);
 
-    // Go back to loader.
-    driveClamp = 127;
-    driveBlindWithAngle(-127, -90, 200);
-    pros::Task lift_down([](void* param) -> void {
-        liftToAngle(0);
-    }, nullptr, "Lift 2");
-    turnToAngle(90);
-    driveToPoint(24, 129, false);
+//     // Go back to loader.
+//     driveClamp = 127;
+//     driveBlindWithAngle(-127, -90, 200);
+//     pros::Task lift_down([](void* param) -> void {
+//         liftToAngle(0);
+//     }, nullptr, "Lift 2");
+//     turnToAngle(90);
+//     driveToPoint(24, 129, false);
 
-    // Retrieve new cup and pin.
-    turnToAngle(170);
-    claw_piston.set_value(true);
-    claw_mg.move(-127);
-    driveBlindWithAngle(27, 170, 2000);
-    claw_piston.set_value(false);
+//     // Retrieve new cup and pin.
+//     turnToAngle(170);
+//     claw_piston.set_value(true);
+//     claw_mg.move(-127);
+//     driveBlindWithAngle(27, 170, 2000);
+//     claw_piston.set_value(false);
 
-    // Escape back to goal.
-    driveBlindWithAngle(-40, 170, 400);
-    turnToAngle(-90);
-    pros::Task lift_up_second([](void* param) -> void {
-        liftToAngle(-45);
-    }, nullptr, "Lift 3");
-    driveClamp = 100;
-    driveToPoint(24, 108, false, 1250);
-    left_mg.move(45);
-    right_mg.move(45);
-    lift_mg.move(25);
-    pros::delay(650);
+//     // Escape back to goal.
+//     driveBlindWithAngle(-40, 170, 400);
+//     turnToAngle(-90);
+//     pros::Task lift_up_second([](void* param) -> void {
+//         liftToAngle(-45);
+//     }, nullptr, "Lift 3");
+//     driveClamp = 100;
+//     driveToPoint(24, 108, false, 1250);
+//     left_mg.move(45);
+//     right_mg.move(45);
+//     lift_mg.move(25);
+//     pros::delay(650);
 
-    // Score and go backwards.
-    claw_piston.set_value(true);
-    claw_mg.move(20);
-    lift_mg.move(0);
-    driveBlindWithAngle(-127, -90, 250);
+//     // Score and go backwards.
+//     claw_piston.set_value(true);
+//     claw_mg.move(20);
+//     lift_mg.move(0);
+//     driveBlindWithAngle(-127, -90, 250);
     
-    claw_mg.move(0);
-    pros::Task lift_down_second([](void* param) -> void {
-        liftToAngle(0);
-    }, nullptr, "Lift 4");
-    turnToAngle(90);
-    driveToPoint(24, 135, false);
+//     claw_mg.move(0);
+//     pros::Task lift_down_second([](void* param) -> void {
+//         liftToAngle(0);
+//     }, nullptr, "Lift 4");
+//     turnToAngle(90);
+//     driveToPoint(24, 135, false);
 
-    // Retrieve new cup and pin.
-    turnToAngle(170);
-    claw_piston.set_value(true);
-    claw_mg.move(-127);
-    driveBlindWithAngle(25, 170, 1500);
-    claw_piston.set_value(false);
+//     // Retrieve new cup and pin.
+//     turnToAngle(170);
+//     claw_piston.set_value(true);
+//     claw_mg.move(-127);
+//     driveBlindWithAngle(25, 170, 1500);
+//     claw_piston.set_value(false);
 
-    lift_mg.move(0);
-    left_mg.set_brake_mode(pros::E_MOTOR_BRAKE_BRAKE);
-    right_mg.set_brake_mode(pros::E_MOTOR_BRAKE_BRAKE);
-}
+//     lift_mg.move(0);
+//     left_mg.set_brake_mode(pros::E_MOTOR_BRAKE_BRAKE);
+//     right_mg.set_brake_mode(pros::E_MOTOR_BRAKE_BRAKE);
+//}
 
 void autonomousLeft()
 {
-    driveClamp = 127;
+    //11.5, 11.75
+    driveClamp = 95;
     turnClamp = 100;
     liftClamp = 127;
     left_mg.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
@@ -183,96 +184,21 @@ void autonomousLeft()
     pros::Task lift_up_one([](void* param) -> void {
         liftToAngle(-27);
     }, nullptr, "Lift 1");
-    turnClamp = 50;
-    driveBlindWithAngle(127, 0, 150);
-    turnToAngle(80);
-    driveToPoint(26, 38, false);
-    lift_mg.move(25);
-    left_mg.move(45);
-    right_mg.move(45);
-    pros::delay(500);
-    claw_piston.set_value(true);
-    claw_mg.move(0);
-    lift_mg.move(0);
-    // odomX = 20.75;
-    // odomY = 42;
-
-
-    driveBlindWithAngle(-127, 90, 200);
-    turnToAngle(-90);
-    claw_mg.move(-127);
-    turnClamp = 115;
-    driveToPoint(14, 17, false, 2000);
-    turnClamp = 50;
-    turnToAngle(-130);
-    left_mg.move(45);
-    right_mg.move(45);
-    int timeout = 1000;
-    int t = 0;
-    while (t < timeout) {
-        if (claw_limit.get_value() == 1) {
-            break;
-        }
-        pros::delay(10);
-        t += 10;
-    }
-    claw_piston.set_value(false);
-    driveBlindWithAngle(-127, -130, 150);
-    turnToAngle(80);
-    pros::Task lift_up_two([](void* param) -> void {
-        liftToAngle(-40);
-    }, nullptr, "Lift 2");
-    driveToPoint(18, 37, false);
-    lift_mg.move(25);
-    left_mg.move(45);
-    right_mg.move(45);
-    pros::delay(500);
-    claw_piston.set_value(true);
-    claw_mg.move(0);
-    lift_mg.move(0);
-    odomX = 20.75;
-    odomY = 42;
-
-    driveBlindWithAngle(-127, 90, 200);
-    turnToAngle(-90);
-    claw_mg.move(-127);
-    turnClamp = 115;
-    driveToPoint(13, 17, false, 2000);
-    turnClamp = 50;
-    pros::Task lift_down_one([](void* param) -> void {
-        liftToAngle(0);
-    }, nullptr, "Lift 3");
-    turnToAngle(-135);
-
-    left_mg.move(45);
-    right_mg.move(45);
-    t = 0;
-    while (t < timeout) {
-        if (claw_limit.get_value() == 1) {
-            break;
-        }
-        pros::delay(10);
-        t += 10;
-    }
-    claw_piston.set_value(false);
-    driveBlindWithAngle(-127, -135, 150);
-
-    pros::Task lift_up_four([](void* param) -> void {
-        liftToAngle(-55);
-    }, nullptr, "Lift 4");
-    turnToAngle(80);
-    driveToPoint(18, 37, false);
-    lift_mg.move(25);
-    left_mg.move(45);
-    right_mg.move(45);
-    pros::delay(500);
-    claw_piston.set_value(true);
-    claw_mg.move(0);
-    lift_mg.move(0);
-    odomX = 20.75;
-    odomY = 42;
-    driveBlindWithAngle(-127, 90, 200);
-
+    turnClamp = 100;
+    driveToPoint(36, 24);
+    // lift_mg.move(25);
+    // left_mg.move(45);
+    // right_mg.move(45);
+    // pros::delay(250);
+    // claw_piston.set_value(true);
+    // claw_mg.move(0);
+    // lift_mg.move(0);
+    left_mg.move(-100);
+    right_mg.move(-100);
+    pros::delay(350);
+    driveToPoint(30, 30);
+    driveClamp = 60;
+    //driveToPoint();
     lift_mg.move(0);
     left_mg.set_brake_mode(pros::E_MOTOR_BRAKE_BRAKE);
     right_mg.set_brake_mode(pros::E_MOTOR_BRAKE_BRAKE);
@@ -318,14 +244,14 @@ void opcontrol() {
         if (master.get_digital_new_press(DIGITAL_RIGHT)) {
             claw_piston.set_value(true);
             pros::Task reset_limit([](void* param) -> void {
-                pros::delay(3000);
+                pros::delay(1500);
                 limit_pressed = false;
             }, nullptr, "Lim Reset");
         }
         if (master.get_digital_new_press(DIGITAL_DOWN)) {
             claw_piston.set_value(false);
             pros::Task reset_limit([](void* param) -> void {
-                pros::delay(3000);
+                pros::delay(1500                    );
                 limit_pressed = false;
             }, nullptr, "Lim Reset");
         }

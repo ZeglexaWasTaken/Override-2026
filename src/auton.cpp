@@ -26,14 +26,15 @@ double coordinateCorrection(pros::Distance sensor, bool yAxis)
 // I know it's coded poorly but it works.
 double getRotation(double unboundedRot)
 {
-    unboundedRot -= 360*floor(unboundedRot / 360);
+    // unboundedRot -= 360*floor(unboundedRot / 360);
 
-    if (abs(unboundedRot) > 180)
-    {
-        unboundedRot = ((unboundedRot / -abs(unboundedRot))*180) + ((abs(unboundedRot) - 180) * (unboundedRot / abs(unboundedRot)));
-    }
+    // if (abs(unboundedRot) > 180)
+    // {
+    //     unboundedRot = ((unboundedRot / -abs(unboundedRot))*180) + ((abs(unboundedRot) - 180) * (unboundedRot / abs(unboundedRot)));
+    // }
 
-    return unboundedRot;
+    // return unboundedRot;
+    return std::remainder(unboundedRot, 360.0);
 }
 
 // Turn to a raw angle in degrees. ONLY ENTER ANGLES WITHIN A (-180,180) RANGE.
@@ -134,78 +135,66 @@ void turnToPoint(double targetX, double targetY, bool reverse, int timeout = 999
 // Updates the odomX and odomY variables via drive encoders for use in auton driving commands. 
 void updateCoordinatesWithEncoders()
 {
-    double prevForward = 0;
-    double prevSide = 0;
-    double prevTheta = 0;
+    double prevForward = forwardWheel.get_position();
+    double prevSide = strafingWheel.get_position();
 
     while (true)
     {
-    double theta = degToRadians(getRotation(inertial.get_rotation()));
-    double thetaDelta = theta - prevTheta;
+        // VEX heading: clockwise positive, 0 = +Y
+        double theta = degToRadians(getRotation(inertial.get_rotation()));
 
-    double rawSideDeg = (strafingWheel.get_position() - prevSide) / 100.0; 
-    double sideDelta = degToInches(rawSideDeg, 2 * M_PI, 1) - (0.5 * thetaDelta);
+        double rawSideDeg = (strafingWheel.get_position() - prevSide) / 100.0;
+        double sideDelta  = degToInches(rawSideDeg, 2 * M_PI, 1);
 
-    double rawForward = (forwardWheel.get_position() - prevForward) / 100.0; 
-    double forwardDelta = -degToInches(rawForward, 2 * M_PI, 1) + (0.5 * thetaDelta);
+        double rawForwardDeg = (forwardWheel.get_position() - prevForward) / 100.0;
+        double forwardDelta  = -degToInches(rawForwardDeg, 2 * M_PI, 1);
 
-    prevForward = forwardWheel.get_position();
-    prevTheta = theta;
-    prevSide = strafingWheel.get_position();
+        prevForward = forwardWheel.get_position();
+        prevSide    = strafingWheel.get_position();
 
-    double odomXDelta = (forwardDelta * cos(theta)) + (sideDelta * sin(theta));
-    double odomYDelta = (forwardDelta * sin(theta)) - (sideDelta * cos(theta));
+        odomX += forwardDelta * sin(theta) + sideDelta * cos(theta);
+        odomY += forwardDelta * cos(theta) - sideDelta * sin(theta);
 
-    odomY += odomYDelta;
-    odomX += odomXDelta;
-
-        
         pros::delay(10);
     }
 }
 
 // Drive to point X and Y. Angle is determined automatically to get to destination. Angle after command is finished NOT consistent.
 // Do not use this command if there are objects in the way or if turning is too sharp. Use turnToPoint for sharp turning, THEN drive to point.
-void driveToPoint(double targetX, double targetY, bool reverse, int timeout = infinity())
+void driveToPoint(double targetX, double targetY, int timeout = infinity())
 {
     drivePID.reset();
     turnPID.reset();
     int t = 0;
     int targetTicksToPass = 8;
     int ticks = 0;
-    
-    double startX = odomX;
-    double startY = odomY;
-
-    double pathX = targetX - startX;
-    double pathY = targetY - startY;
-
-    double initialDistance = std::hypot(pathX, pathY);
-
-    double unitX = pathX / initialDistance;
-    double unitY = pathY / initialDistance;
 
     double initialTurnClamp = turnClamp;
 
-    double targetAngle = radToDegrees(atan2(pathY, pathX));
+    double targetAngle = radToDegrees(std::atan2(targetX - odomX, targetY - odomY));
     targetAngle = getRotation(targetAngle);
 
     while (true)
     {
         t += 20;
+        double rawDistance = std::sqrt(std::pow(targetX - odomX, 2) + std::pow(targetY - odomY, 2));
 
-        double progress = (odomX - startX) * unitX + (odomY - startY) * unitY;
+        targetAngle = radToDegrees(std::atan2(targetX - odomX, targetY - odomY));
+        targetAngle = getRotation(targetAngle);
 
-        double remainingDistance = initialDistance - progress;
+        double angularError = getRotation(targetAngle - inertial.get_rotation());
+        double projectedDistance = rawDistance * std::cos(degToRadians(angularError));
 
-        double drivePower = drivePID.compute(0, -remainingDistance);
-        drivePower = std::clamp(drivePower, -driveClamp, driveClamp);
+        // If the target is behind the robot (> 90 deg off), aim the BACK of the robot instead
+        if (std::fabs(angularError) > 90.0) {
+            angularError = getRotation(angularError + 180.0);
+        }
 
-        // double targetAngle = radToDegrees(atan2(targetY - odomY, targetX - odomX));
-        // targetAngle = getRotation(targetAngle);
-
-        double turnPower = turnPID.compute(targetAngle, getRotation(inertial.get_rotation()));
+        double turnPower = turnPID.compute(0, -angularError);
         turnPower = std::clamp(turnPower, -turnClamp, turnClamp);
+
+        double drivePower = drivePID.compute(0, -projectedDistance);
+        drivePower = std::clamp(drivePower, -driveClamp, driveClamp);
 
         // Switch operator signs if reverse is true.
         left_mg.move((drivePower) + (turnPower));
@@ -216,10 +205,13 @@ void driveToPoint(double targetX, double targetY, bool reverse, int timeout = in
             break;
         }
 
-
-        if (std::abs(remainingDistance) <= 1.25)
+        if (std::fabs(rawDistance) <= 1)
         {
-            turnClamp = 10;
+            turnClamp = 0;
+        }
+
+        if (std::fabs(rawDistance) <= 0.5)
+        {
             ticks += 1;
 
             if (ticks >= targetTicksToPass) {break;}
